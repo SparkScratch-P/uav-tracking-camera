@@ -1,0 +1,4 @@
+To Open the MPEG Stream: http://192.168.65.183:8080/
+To Opent the stream through WebRTC: http://192.168.65.183:8080/?mode=webrtc
+
+Ipis W.R.T to the Robotics Lab WIfi

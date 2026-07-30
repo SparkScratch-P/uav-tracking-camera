@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Ground Station</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #0c0e0f;
+  --surface:   #15181a;
+  --border:    #24282b;
+  --accent:    #2ee06b;
+  --accent-dim:#1f9e4c;
+  --warn:      #ffb020;
+  --danger:    #ff4d4d;
+  --text:      #e7eceb;
+  --text-dim:  #8b9492;
+  --text-mute: #555c5a;
+  --radius:    10px;
+  --font:      'Inter', sans-serif;
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* ── Top bar ───────────────────────────────────────── */
+header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.title {
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.3px;
+  margin-right: 4px;
+}
+
+.status-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-dim);
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 100px;
+}
+.status-pill .dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--text-mute);
+  transition: background 0.3s, box-shadow 0.3s;
+}
+.status-pill.live .dot { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+.status-pill.warn .dot { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
+.status-pill.live { color: var(--text); }
+
+.spacer { flex: 1; }
+
+.conn-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.conn-form input {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 13px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  width: 170px;
+  outline: none;
+}
+.conn-form input:focus { border-color: var(--accent-dim); }
+
+.conn-form select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 13px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  outline: none;
+}
+
+button.btn {
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--accent-dim);
+  background: var(--accent);
+  color: #06160c;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+button.btn:hover { filter: brightness(1.08); }
+button.btn:active { filter: brightness(0.95); }
+
+/* ── Video area ───────────────────────────────────── */
+.video-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  position: relative;
+  min-height: 0;
+}
+
+#remote-video, #mjpeg-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+#placeholder {
+  color: var(--text-mute);
+  font-size: 14px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+#placeholder svg { opacity: 0.4; }
+
+#connecting-overlay {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 14px;
+  background: rgba(12,14,15,0.92);
+  z-index: 5;
+  transition: opacity 0.4s;
+}
+#connecting-overlay.hidden { opacity: 0; pointer-events: none; }
+.spinner {
+  width: 40px; height: 40px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+#conn-status-msg {
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+
+/* ── Bottom info bar ──────────────────────────────── */
+footer {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 10px 18px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 13px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.info-item { display: flex; align-items: center; gap: 6px; color: var(--text-dim); }
+.info-item .v { color: var(--text); font-weight: 600; }
+.info-item .v.empty { color: var(--text-mute); font-weight: 400; }
+
+.link-row {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.link-row a {
+  font-size: 12px;
+  color: var(--text-dim);
+  text-decoration: none;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  transition: color 0.15s, border-color 0.15s;
+}
+.link-row a:hover { color: var(--accent); border-color: var(--accent-dim); }
+
+@media (max-width: 640px) {
+  header { gap: 8px; }
+  .conn-form input { width: 130px; }
+  footer { gap: 12px; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <header>
+    <span class="title">Ground Station</span>
+    <div class="status-pill" id="conn-stat">
+      <div class="dot"></div>
+      <span id="conn-label">Idle</span>
+    </div>
+
+    <div class="spacer"></div>
+
+    <form class="conn-form" id="conn-form">
+      <input type="text" id="ip-input" placeholder="Jetson IP, e.g. 192.168.65.183:8080" />
+      <button type="submit" class="btn">Connect</button>
+    </form>
+  </header>
+
+  <div class="video-wrap">
+    <img id="mjpeg-video" alt="stream" style="display:none;"/>
+
+    <div id="placeholder">
+      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+        <rect x="2" y="5" width="14" height="14" rx="2"/>
+        <path d="M16 9.5l5-3v11l-5-3"/>
+      </svg>
+      <span>Enter the Jetson IP and connect to start the stream</span>
+    </div>
+
+    <div id="connecting-overlay" class="hidden">
+      <div class="spinner"></div>
+      <div id="conn-status-msg">Connecting...</div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="info-item">Target:&nbsp;<span class="v" id="info-target">—</span></div>
+    <div class="info-item">Confidence:&nbsp;<span class="v" id="info-conf">—</span></div>
+    <div class="link-row">
+      <a href="#" id="mpeg-link" target="_blank">Open stream link</a>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+// ─── Elements ───────────────────────────────────────────────
+const mjpegImg      = document.getElementById('mjpeg-video');
+const placeholder   = document.getElementById('placeholder');
+const overlay       = document.getElementById('connecting-overlay');
+const statusMsg     = document.getElementById('conn-status-msg');
+const connStat      = document.getElementById('conn-stat');
+const connLabel     = document.getElementById('conn-label');
+const ipInput       = document.getElementById('ip-input');
+const connForm      = document.getElementById('conn-form');
+const infoTarget    = document.getElementById('info-target');
+const infoConf      = document.getElementById('info-conf');
+const mpegLink      = document.getElementById('mpeg-link');
+
+let currentBase = '';
+let sseSource = null;
+let retryTimer = null;
+
+function setConnState(state, msg) {
+  connLabel.textContent = state;
+  statusMsg.textContent = msg || '';
+  connStat.className = 'status-pill' + (state === 'Linked' ? ' live' : (state === 'Error' || state === 'Lost') ? ' warn' : '');
+}
+
+function clearRetry() {
+  if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+}
+
+function teardown() {
+  clearRetry();
+  if (sseSource) { try { sseSource.close(); } catch(_){} sseSource = null; }
+  mjpegImg.src = '';
+  mjpegImg.style.display = 'none';
+}
+
+// ─── MJPEG ──────────────────────────────────────────────────
+function startMJPEG(base) {
+  setConnState('Connecting', 'Loading stream...');
+  overlay.classList.remove('hidden');
+  placeholder.style.display = 'none';
+
+  mjpegImg.src = base + '/mjpeg?t=' + Date.now();
+
+  mjpegImg.onload = () => {
+    mjpegImg.style.display = 'block';
+    overlay.classList.add('hidden');
+    setConnState('Linked');
+  };
+  mjpegImg.onerror = () => {
+    overlay.classList.remove('hidden');
+    setConnState('Lost', 'Stream error — retrying...');
+    retryTimer = setTimeout(() => startMJPEG(base), 3000);
+  };
+  setTimeout(() => {
+    if (mjpegImg.complete && mjpegImg.naturalWidth > 0) {
+      mjpegImg.style.display = 'block';
+      overlay.classList.add('hidden');
+      setConnState('Linked');
+    }
+  }, 1500);
+}
+
+// ─── Detections (SSE) — minimal info only ──────────────────
+function connectSSE(base) {
+  try {
+    sseSource = new EventSource(base + '/detections');
+    sseSource.onmessage = (e) => {
+      try {
+        const d = JSON.parse(e.data);
+        if (d.has_detection) {
+          infoTarget.textContent = d.label;
+          infoTarget.className = 'v';
+          const pct = d.conf > 0 ? Math.round(d.conf * 100) + '%' : '—';
+          infoConf.textContent = pct;
+          infoConf.className = 'v';
+        } else {
+          infoTarget.textContent = '—';
+          infoTarget.className = 'v empty';
+          infoConf.textContent = '—';
+          infoConf.className = 'v empty';
+        }
+      } catch (_) {}
+    };
+    sseSource.onerror = () => {
+      if (sseSource) sseSource.close();
+      // quietly retry detections without affecting video connection state
+      setTimeout(() => { if (currentBase === base) connectSSE(base); }, 2000);
+    };
+  } catch (_) { /* detections optional, ignore if unavailable */ }
+}
+
+// ─── Normalize IP / base URL ────────────────────────────────
+function normalizeBase(raw) {
+  let v = (raw || '').trim();
+  if (!v) return null;
+  if (!/^https?:\/\//i.test(v)) v = 'http://' + v;
+  // strip trailing slash and any querystring the user pasted
+  v = v.split('?')[0].replace(/\/+$/, '');
+  return v;
+}
+
+function updateLinks(base) {
+  if (!base) { mpegLink.removeAttribute('href'); return; }
+  mpegLink.href = base + '/mjpeg';
+}
+
+function connect(raw) {
+  const base = normalizeBase(raw);
+  if (!base) return;
+  teardown();
+  currentBase = base;
+  infoTarget.textContent = '—'; infoTarget.className = 'v empty';
+  infoConf.textContent = '—'; infoConf.className = 'v empty';
+  updateLinks(base);
+
+  startMJPEG(base);
+  connectSSE(base);
+}
+
+connForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  connect(ipInput.value);
+});
+
+// ─── Auto-connect on load ───────────────────────────────────
+// Open this page as index.html?ip=192.168.65.183:8080 and it
+// will fill the field and connect immediately, no extra clicks.
+(function autoConnect() {
+  const params = new URLSearchParams(window.location.search);
+  const ip = params.get('ip');
+  if (ip) {
+    ipInput.value = ip;
+    connect(ip);
+  }
+})();
+</script>
+</body>
+</html>

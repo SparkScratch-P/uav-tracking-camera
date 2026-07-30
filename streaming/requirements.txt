@@ -1,0 +1,17 @@
+# streaming/requirements.txt
+# Install on the Jetson Nano with:
+#   pip3 install -r requirements.txt
+#
+# ⚠️  DO NOT install opencv-python or opencv-python-headless on the Jetson Nano.
+#     JetPack ships NVIDIA-optimised OpenCV with hardware acceleration.
+#     pip's opencv will shadow it and lose all GPU/NEON optimisations.
+#
+# Before running, set Nano to max performance:
+#   sudo nvpmodel -m 0
+#   sudo jetson_clocks
+
+aiohttp>=3.9.0
+aiortc>=1.9.0
+posix_ipc>=1.1.1
+av>=12.0.0
+numpy>=1.24.0
